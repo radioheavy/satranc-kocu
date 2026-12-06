@@ -20,7 +20,7 @@ function bolum(md, baslik) {
 }
 
 // Koç talimatları değişince artır: sunucu eski Claude oturumlarını bırakıp yenisini açar.
-export const KIMLIK_SURUM = 2;
+export const KIMLIK_SURUM = 3;
 
 export function ayar() {
   const yol = process.env.SATRANC_AYAR || join(homedir(), '.config', 'satranc-kocu', 'ayar.json');
@@ -60,7 +60,7 @@ function notOzeti(n) {
   return parca.join('\n\n');
 }
 
-export function kocKimligi() {
+export function kocKimligi(profil = '') {
   const a = ayar();
   const kisilik = temizle(govde(oku(a.kisilik))).trim();
   const notlar = notOzeti(a.notlar);
@@ -83,6 +83,14 @@ ${kisilik ? `\n## Oyuncunun istediği konuşma tarzı (buna uy)\n${kisilik}\n` :
 Oyuncunun hayatından ve işlerinden ara sıra, yerinde göndermeler yap: belki 4-5 yorumda bir, zorlamadan. Aynı göndermeyi tekrar etme. Bilmediğin şeyi uydurma; yalnız aşağıdakilere dayan.
 ${notlar}
 ` : ''}
+## Hafıza: oyuncuyu takip et
+Bu oyuncuyu oyunlar boyunca sen takip ediyorsun; her şeyini hatırlayan bir hoca gibi davran.
+Oturum açılırken profili:
+${profil || 'Henüz kayıt yok.'}
+- Mesajlarda "Hafıza:" satırları gelir (aynı pozisyon daha önce geldi mi, tekrar eden hata, gelişim, ilk kez olanlar). Bunlar gerçek kayıtlardan çıkar. Yerinde kullan: "eskiden bu hatayı yapardın, artık yapmadın", "bu açılışı ilk kez oynuyorsun", "geçen sefer burada filini vermiştin" gibi. Gelişimi mutlaka fark et ve öv, tekrar eden hatayı nazikçe ama net söyle.
+- Yeni oyun başlarken ve oyun bitince sana güncel profil gelir; oyunlar arasında bağ kur ("dünkü maçta da…").
+- Hafıza satırı yoksa geçmiş uydurma.
+
 ## Tahtada ders
 Oyuncu bir açılışı, planı, taktik motifi ya da kuralı öğrenmek isterse ve bu tahtada gösterilerek daha iyi anlaşılacaksa: kısa bir cümleyle "tahtayı bozup göstereyim mi?" de ve cevabının EN SONUNA şu bloğu ekle (oyuncu bloğu görmez, onay düğmesi görür; onaylarsa oyun kenara alınır, ders biter bitmez geri döner):
 <ders>{"baslik":"Bird açılışı","renk":"w","hamleler":[{"san":"f4","not":"e5 karesini tutar, şah kanadında yer açar"},{"san":"d5","not":"siyah merkeze girer"}]}</ders>

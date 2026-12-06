@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { kocKimligi, ayar, KIMLIK_SURUM } from './kimlik.mjs';
+import * as hafiza from './hafiza.mjs';
 
 const KOK = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.SATRANC_PORT || 4848);
@@ -60,7 +61,7 @@ function claude(istem, oyunId) {
     const var_ = kayit && kayit.surum === KIMLIK_SURUM ? kayit.id : null;
     const id = var_ || randomUUID();
     const arg = ['-p', istem, '--model', MODEL, '--tools', '', '--strict-mcp-config', '--setting-sources', '',
-      ...(var_ ? ['--resume', id] : ['--session-id', id, '--system-prompt', kocKimligi()])];
+      ...(var_ ? ['--resume', id] : ['--session-id', id, '--system-prompt', kocKimligi(hafiza.profilOzeti())])];
     const bas = Date.now();
     const p = spawn('claude', arg, { cwd: DURUM, env: process.env });
     let out = '', err = '';
@@ -109,6 +110,17 @@ const sunucu = createServer(async (req, res) => {
     return;
   }
   if (url === '/api/nabiz') { res.writeHead(204); return res.end(); }
+  const json = (v) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
+  if (req.method === 'POST' && url === '/api/hamle') return json({ notlar: hafiza.hamleKaydet(await govde(req)) });
+  if (req.method === 'POST' && url === '/api/oyun') {
+    const o = await govde(req);
+    const n = hafiza.oyunKaydet(o);
+    if (o.sonuc !== 'yarim') { const a = ayar(); hafiza.kasayaYaz(a.notlar, a.oyuncu, n.filter((x) => /İLK|İlk kez/.test(x))); }
+    return json({ notlar: n, profil: hafiza.profilOzeti() });
+  }
+  if (url === '/api/profil') return json({ profil: hafiza.profilOzeti() });
+  if (url === '/api/sohbet') { if (req.method === 'POST') { hafiza.sohbetEkle(await govde(req)); return json({ ok: true }); } return json(hafiza.sohbetGetir()); }
+  if (url === '/api/durum') { if (req.method === 'PUT') { hafiza.durumYaz(await govde(req)); return json({ ok: true }); } return json(hafiza.durumOku()); }
   if (url === '/api/bilgi') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ model: MODEL, oyuncu: ayar().oyuncu })); }
   if (req.method !== 'GET') { res.writeHead(405); return res.end(); }
   dosyaSun(res, url);

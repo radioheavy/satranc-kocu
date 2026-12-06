@@ -5,6 +5,8 @@
   "notlar": {
     "hakkimda": "~/Notlar/hakkimda.md",
     "ozet_klasoru": "~/Notlar/projeler",
-    "gunluk_klasoru": "~/Notlar/gunluk"
+    "gunluk_klasoru": "~/Notlar/gunluk",
+    "yaz_dosyasi": "~/Notlar/satranc-gelisimi.md",
+    "gelen_klasoru": "~/Notlar/gelen"
   }
 }

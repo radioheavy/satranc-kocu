@@ -55,8 +55,8 @@ let onAnaliz = null;          // sıra bende iken pozisyonun analizi (Promise)
 let notlar = [];              // her yarım hamle için {san, sinif?}
 let mesgul = false;
 let ders = null;              // tahtada ders: { plan, c: Chess, i, kayit }
-const sohbetId = localStorage.getItem('sohbetId') || yeniId();
-localStorage.setItem('sohbetId', sohbetId);
+const sohbetId = 'ana';         // tek Claude oturumu: telefon ve bilgisayar aynı Hoca'yla konuşur
+const api = (yol, govde, yontem = 'POST') => fetch(yol, { method: yontem, headers: { 'content-type': 'application/json' }, body: JSON.stringify(govde) }).then((r) => r.json()).catch(() => ({}));
 const GECMIS_AZAMI = 300;
 
 // ── tahta ──
@@ -103,7 +103,8 @@ function kur() {
 }
 
 // ── oyun akışı ──
-function yeniOyun(renk = benim) {
+async function yeniOyun(renk = benim) {
+  if (oyun && oyunId && oyun.history().length && !oyun.isGameOver()) api('/api/oyun', { oyunId, renk: benim, seviye, sonuc: 'yarim', hamle: Math.ceil(oyun.history().length / 2), acilis: acilis?.[1] || '' });
   benim = renk;
   oyun = new Chess();
   notlar = [];
@@ -115,7 +116,8 @@ function yeniOyun(renk = benim) {
   degerCubugu(50);
   tahtayiGuncelle();
   kaydet();
-  koc.ekle(`Yeni oyun başladı. ${OYUNCU} ${benim === 'w' ? 'beyaz' : 'siyah'} oynuyor, rakip bilgisayar ~${seviye} puan seviyesinde. Kısaca selam ver, maça başlarken tek bir basit tavsiye ver.`);
+  const { profil = '' } = await fetch('/api/profil').then((r) => r.json()).catch(() => ({}));
+  koc.ekle(`Yeni oyun başladı. ${OYUNCU} ${benim === 'w' ? 'beyaz' : 'siyah'} oynuyor, rakip bilgisayar ~${seviye} puan seviyesinde.\nGüncel profili:\n${profil}\nKısaca selam ver; geçmişine bakarak bu maç için tek bir kişisel tavsiye ver (ör. en sık yaptığı hatayı hatırlat).`);
   if (benim === 'b') botOynasin(); else onAnaliz = analizEt(oyun.fen());
 }
 
@@ -149,7 +151,18 @@ async function benimHamlem(from, to) {
     const tehdit = b.hatlar[0]?.pv?.[0];
     if (tehdit && kayip > 18) oklar.push({ orig: tehdit.slice(0, 2), dest: tehdit.slice(2, 4), brush: 'red' });
   }
-  koc.ekle(hamleRaporu(once, hamle, a, b, sinif, kayip, oncekiPuan, sonrakiPuan));
+  const rakipRenk = benim === 'w' ? 'b' : 'w';
+  const oncedenAsili = new Set(asililar(once, benim));
+  const motifler = [];
+  if (kayip > 18 && asililar(oyun, benim).some((x) => !oncedenAsili.has(x))) motifler.push('tas-verdi');
+  if (kayip > 9 && !hamle.captured && asililar(once, rakipRenk).length) motifler.push('bedava-kacti');
+  if (a.hatlar[0]?.mat === 1 && !oyun.isCheckmate()) motifler.push('mat-kacti');
+  if (sinif.renk === 'blunder') motifler.push('buyuk-hata');
+  const { notlar: hafizaNotu = [] } = await api('/api/hamle', {
+    oyunId, no: Math.ceil(oyun.history().length / 2), epd: epd(once.fen()), san: hamle.san,
+    sinif: enIyiMi ? 'en iyi' : sinif.renk, kayip: Math.round(kayip), motifler, acilis: acilis?.[1] || '', renk: benim, seviye,
+  });
+  koc.ekle(hamleRaporu(once, hamle, a, b, sinif, kayip, oncekiPuan, sonrakiPuan) + (hafizaNotu.length ? `\nHafıza (gerçek kayıtlardan; yerindeyse kullan):\n- ${hafizaNotu.join('\n- ')}` : ''));
 
   mesgul = false;
   tahtayiGuncelle(oklar);
@@ -188,8 +201,11 @@ function oyunBitti() {
   if (oyun.isCheckmate()) sonuc = oyun.turn() === benim ? `${OYUNCU} mat oldu, kaybetti.` : `${OYUNCU} rakibi mat etti, kazandı!`;
   else if (oyun.isStalemate()) sonuc = 'Pat oldu, berabere.';
   else sonuc = 'Oyun berabere bitti (tekrar, yetersiz taş ya da 50 hamle).';
-  koc.ekle(`OYUN BİTTİ. ${sonuc} Hamleler (PGN): ${oyun.pgn()}. Maçı 2-4 cümleyle değerlendir: en kritik an hangisiydi, bir sonraki maç için tek ders ne.`);
   tahtayiGuncelle();
+  const sonucKod = oyun.isCheckmate() ? (oyun.turn() === benim ? 'kaybetti' : 'kazandi') : 'berabere';
+  api('/api/oyun', { oyunId, renk: benim, seviye, sonuc: sonucKod, hamle: Math.ceil(oyun.history().length / 2), acilis: acilis?.[1] || '' }).then(({ notlar: n = [], profil = '' }) => {
+    koc.ekle(`OYUN BİTTİ. ${sonuc} Hamleler (PGN): ${oyun.pgn()}.${n.length ? `\nHafıza: ${n.join(' ')}` : ''}\nGüncel profili:\n${profil}\nMaçı 2-4 cümleyle değerlendir: en kritik an hangisiydi, önceki oyunlara göre ne değişti, bir sonraki maç için tek ders ne.`);
+  });
 }
 
 // ── koça giden gerçekler ──
@@ -287,11 +303,7 @@ function mesajYaz(kim, metin, yaziyor = false, kalici = true) {
   d.textContent = metin;
   $('#sohbet').append(d);
   $('#sohbet').scrollTop = 1e9;
-  if (!yaziyor && kalici) {
-    const g = JSON.parse(localStorage.getItem('sohbet') || '[]');
-    g.push({ kim, metin });
-    localStorage.setItem('sohbet', JSON.stringify(g.slice(-GECMIS_AZAMI)));
-  }
+  if (!yaziyor && kalici) api('/api/sohbet', { kim, metin });
   return d;
 }
 
@@ -423,7 +435,11 @@ function degerCubugu(beyazYuzde) {
   $('#deger i').style.height = `${benimYuzde}%`;
 }
 
-function kaydet() { localStorage.setItem('oyun', JSON.stringify({ pgn: oyun.pgn(), benim, notlar })); }
+function kaydet() {
+  const d = { pgn: oyun.pgn(), benim, notlar, oyunId, seviye };
+  localStorage.setItem('oyun', JSON.stringify(d));
+  api('/api/durum', d, 'PUT');
+}
 
 function geriAl() {
   if (ders) return;
@@ -472,10 +488,11 @@ try {
 setInterval(() => fetch('/api/nabiz').catch(() => {}), 60 * 1000);
 try { kitap = await fetch('/acilislar.json').then((r) => r.json()); } catch {}
 
-for (const m of JSON.parse(localStorage.getItem('sohbet') || '[]')) mesajYaz(m.kim, m.metin, false, false);
-const eski = JSON.parse(localStorage.getItem('oyun') || 'null');
+const gecmisSohbet = await fetch('/api/sohbet').then((r) => r.json()).catch(() => null);
+for (const m of gecmisSohbet || JSON.parse(localStorage.getItem('sohbet') || '[]')) mesajYaz(m.kim, m.metin, false, false);
+const eski = (await fetch('/api/durum').then((r) => r.json()).catch(() => null)) || JSON.parse(localStorage.getItem('oyun') || 'null');
 if (eski && eski.pgn) {
-  benim = eski.benim; oyun = new Chess(); oyun.loadPgn(eski.pgn); notlar = eski.notlar || []; oyunId = yeniId();
+  benim = eski.benim; oyun = new Chess(); oyun.loadPgn(eski.pgn); notlar = eski.notlar || []; oyunId = eski.oyunId || yeniId();
   const gecmis = oyun.history({ verbose: true });
   notlar.forEach((n, i) => { if (!n.tarif && gecmis[i]) n.tarif = tarif(gecmis[i]); });
   acilisiBul();

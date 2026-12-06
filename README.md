@@ -16,6 +16,8 @@ Bilgisayara karşı satranç oynarken her hamlenden sonra yanında oturan bir ar
 - **Türkçe gösterim.** Hamleler A (at), F (fil), K (kale), V (vezir), Ş (şah) harfleriyle yazılır, piyon hamlesi yalnız kare (e4). Listede bir hamleye dokununca ne olduğu düz Türkçe çıkar ("Af3 = at, g1 → f3"). Hoca da hamle yazdığında yanına ne olduğunu söyler.
 - **Soru sor.** "Neden kötüydü?", "Şimdi ne yapayım?" Cevap o anki pozisyonun motor analizine dayanır.
 - **Geri al, ipucu.** İpucu hamleyi söylemez, sadece hangi taşa bakman gerektiğini gösterir.
+- **Seni takip eder.** Her hamlen, her oyunun bilgisayarında saklanır. Aynı pozisyona tekrar gelince geçen sefer ne oynadığını bilir: "eskiden burada filini veriyordun, bu sefer doğrusunu buldun". Tekrar eden hatayı (taş vermek, bedava taşı kaçırmak, matı görmemek) yakalar. İlk kez oynadığın açılışı, ilk rokunu, ilk galibiyetini fark eder. Oyunlar arası gelişimi (hata sayısı, kayıp oranı) karşılaştırır, yeni oyuna senin zayıf noktana göre bir tavsiyeyle başlar. Hoca bu bilgileri uydurmaz, sadece kayıtlardan gelen satırları kullanır.
+- **Not kasana yazar (isteğe bağlı).** Obsidian gibi bir not kasası verirsen her oyundan sonra bir "satranç gelişimi" notunu günceller, ilk galibiyet gibi kilometre taşlarını ayrı kısa notlar olarak bırakır.
 - **Sohbet kesilmez.** Geri almada, yeni oyunda, sayfa yenilenince de Hoca kaldığı yerden konuşmaya devam eder. Yarım oyun da saklanır.
 - **Hafif.** Motor tarayıcıda (~2 MB, tek iş parçacığı). Sunucu boşta ~40 MB. Claude yalnız yorum yazarken birkaç saniye çalışır.
 
@@ -77,8 +79,10 @@ Hiçbir ayar yapmazsan Hoca genel, samimi bir koç olur. Sana özel olsun isters
 | `notlar.hakkimda` | Kendin hakkında bir not. `## Kim` ve `## Nasıl konuşur` bölümleri varsa onlar okunur. |
 | `notlar.ozet_klasoru` | İçindeki her `.md` dosyasının ilk satırı Hoca'ya "projelerin, ilgi alanların" diye verilir |
 | `notlar.gunluk_klasoru` | `YYYY-AA-GG.md` biçimindeki son iki günlük notun |
+| `notlar.yaz_dosyasi` | Hoca'nın her bitmiş oyundan sonra baştan yazdığı gelişim notu (profil + son 10 oyun). Elle düzenleme üzerine yazılır. |
+| `notlar.gelen_klasoru` | İlk galibiyet gibi kilometre taşları buraya `TARİH-satranc-….md` olarak düşer |
 
-Notlar verilirse Hoca arada bir hayatına göndermeler yapar ("bu fil de o rafa kaldırdığın proje gibi yarım kaldı"). Obsidian kasası gibi düz Markdown klasörleriyle çalışır. Notlar yalnız Claude'a gönderilen istemde kullanılır, başka hiçbir yere gitmez.
+Notlar verilirse Hoca arada bir hayatına göndermeler yapar ("bu fil de o rafa kaldırdığın proje gibi yarım kaldı"). Obsidian kasası gibi düz Markdown klasörleriyle çalışır. Notlar yalnız Claude'a gönderilen istemde kullanılır, başka hiçbir yere gitmez. Hafıza (hamleler, oyunlar, sohbet, yarım oyun) `~/.local/share/satranc-kocu/` altında düz JSON satırları olarak durur; silersen Hoca seni sıfırdan tanır.
 
 ### Ortam değişkenleri
 
@@ -90,6 +94,7 @@ Notlar verilirse Hoca arada bir hayatına göndermeler yapar ("bu fil de o rafa 
 | `SATRANC_BOSTA` | 15 dk | `0`: boşta kendini kapatmaz |
 | `SATRANC_AYAR` | `~/.config/satranc-kocu/ayar.json` | Ayar dosyasının yolu |
 | `SATRANC_OYUNCU` | | Ayar dosyasındaki adı ezer |
+| `SATRANC_VERI` | `~/.local/share/satranc-kocu` | Hafızanın tutulduğu klasör |
 
 ## Nasıl çalışır
 
@@ -137,6 +142,7 @@ Bu proje Anthropic, Lichess ya da Chess.com ile bağlantılı değildir.
 - Runs entirely on your machine (`127.0.0.1`). Optional LAN mode with a key cookie for playing from your phone on home Wi-Fi.
 - Requires Node 20+ and a logged-in Claude Code CLI (`claude`). Comments use your Claude account.
 - Names the opening as you play (Lichess opening book, CC0). Moves are shown in Turkish notation (A/F/K/V/Ş); tap a move to see it in plain words.
+- Remembers you: every move and game is stored locally. It notices repeated mistakes, positions you have seen before, first-time openings and wins, and progress across games. Optionally writes a progress note into your notes vault after each game.
 - Opponent levels 300–1800. Low levels make deliberate human-like mistakes.
 - Optional personalization: your name, rating, a speaking-style file, and a folder of Markdown notes (e.g. an Obsidian vault) for personal references. See the table above.
 - The UI and coach speak Turkish. Contributions for other languages are welcome.
