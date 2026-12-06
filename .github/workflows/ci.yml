@@ -1,0 +1,46 @@
+# Her PR'da ve main'e her girişte çalışır. Açık depoda ücretsiz; gizli depoda ayda 2.000 dk bedava (bu iş ~1–2 dk).
+# package.json'daki script'lerden hangisi varsa onu çalıştırır: lint, typecheck, test, build.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: read  # gitleaks PR commit listesini okur
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gizli değer taraması
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        if: hashFiles('package.json') != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - name: Kurulum
+        if: hashFiles('package-lock.json') != ''
+        run: npm ci
+      - name: Lint
+        if: hashFiles('package.json') != ''
+        run: npm run lint --if-present
+      - name: Tip kontrolü
+        if: hashFiles('package.json') != ''
+        run: npm run typecheck --if-present
+      - name: Test
+        if: hashFiles('package.json') != ''
+        run: npm test --if-present
+      - name: Build
+        if: hashFiles('package.json') != ''
+        run: npm run build --if-present

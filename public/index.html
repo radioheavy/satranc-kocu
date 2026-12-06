@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hoca · satranç</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/vendor/cg-css/chessground.base.css">
+  <link rel="stylesheet" href="/vendor/cg-css/chessground.cburnett.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <section class="masa">
+      <div class="tahta-kutu">
+        <div id="deger" title="Kazanma şansın"><i></i></div>
+        <div id="sira-no" aria-hidden="true"></div>
+        <div id="tahta"></div>
+        <div></div><div></div>
+        <div id="harfler" aria-hidden="true"></div>
+      </div>
+      <div class="araclar">
+        <button id="geri" title="Geri al (Z)">Geri al</button>
+        <button id="ipucu" title="İpucu (I)">İpucu</button>
+        <button id="cevir" title="Tahtayı çevir">Çevir</button>
+        <div class="ders-cubugu">
+          <span>Ders: <b id="ders-baslik"></b> <span id="ders-adim"></span></span>
+          <button id="ders-cik">Oyuna dön</button>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <header>
+        <h1>Hoca</h1>
+        <span id="model"></span>
+      </header>
+
+      <div class="ayar">
+        <div id="seviye" role="group" aria-label="Rakip seviyesi">
+          <button data-s="300">300</button><button data-s="600">600</button><button data-s="1000">1000</button><button data-s="1400">1400</button><button data-s="1800">1800</button>
+        </div>
+        <div class="yeni">
+          <button id="yeni-beyaz">Beyazla başla</button>
+          <button id="yeni-siyah">Siyahla başla</button>
+        </div>
+      </div>
+
+      <div id="hamleler"></div>
+      <div id="sohbet" aria-live="polite"></div>
+
+      <form id="soru">
+        <input placeholder="Hoca'ya sor: neden kötüydü, şimdi ne yapayım…" autocomplete="off">
+        <button>Sor</button>
+      </form>
+    </aside>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

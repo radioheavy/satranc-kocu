@@ -1,0 +1,10 @@
+{
+  "oyuncu": "Ada",
+  "puan": 400,
+  "kisilik": "~/.config/satranc-kocu/kisilik.md",
+  "notlar": {
+    "hakkimda": "~/Notlar/hakkimda.md",
+    "ozet_klasoru": "~/Notlar/projeler",
+    "gunluk_klasoru": "~/Notlar/gunluk"
+  }
+}
