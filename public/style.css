@@ -106,6 +106,10 @@ h1::after { content: ""; display: inline-block; width: 9px; height: 9px; border-
   min-height: 34px; padding: 4px 2px; border-top: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi);
   scrollbar-width: none; font-variant-numeric: tabular-nums;
 }
+#acilis { font-size: 13px; font-weight: 600; min-height: 18px; margin-bottom: -8px; }
+#acilis:empty { display: none; }
+#hamle-aciklama { font-size: 12.5px; color: var(--gri); margin-top: -6px; min-height: 18px; }
+#hamleler .hamle { cursor: pointer; }
 #hamleler .no { color: var(--gri); font-size: 12px; margin-left: 4px; }
 #hamleler .hamle { padding: 2px 6px; border-radius: 5px; }
 #hamleler .hamle.iyi { box-shadow: inset 0 -2px var(--iyi); }
@@ -132,7 +136,9 @@ h1::after { content: ""; display: inline-block; width: 9px; height: 9px; border-
   main { grid-template-columns: 1fr; padding: 14px; gap: 16px; }
   aside { height: auto; gap: 10px; }
   .araclar { margin: 8px 0 0 32px; flex-wrap: wrap; }
+  #acilis { order: 1; }
   #hamleler { order: 1; }
+  #hamle-aciklama { order: 1; }
   #sohbet { order: 2; max-height: 38vh; min-height: 90px; }
   #soru { order: 3; }
   .ayar { order: 4; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--cizgi); }

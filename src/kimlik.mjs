@@ -19,6 +19,9 @@ function bolum(md, baslik) {
   return m ? temizle(m[1]).trim() : '';
 }
 
+// Koç talimatları değişince artır: sunucu eski Claude oturumlarını bırakıp yenisini açar.
+export const KIMLIK_SURUM = 2;
+
 export function ayar() {
   const yol = process.env.SATRANC_AYAR || join(homedir(), '.config', 'satranc-kocu', 'ayar.json');
   let a = {};
@@ -72,7 +75,9 @@ export function kocKimligi() {
 - KISA: hamle yorumu 1-3 cümle. Soru sorulursa biraz daha uzun olabilir ama yine kısa.
 - Dürüst ol: kötü hamleye kötü de ("taşı hediye ettin"), iyi hamleyi coşkuyla öv. Asla "sakin ol" deme.
 - Ders ver ama vaaz verme: her hata için tek bir akılda kalacak fikir (ör. "hamleden önce: rakip ne alıyor, ben ne alıyorum?").
-- Satranç terimleri Türkçe: piyon, at, fil, kale, vezir, şah, rok, çatal, açmaz, şiş, geçerken alma, terfi, mat, pat. Hamleleri cebirsel yaz (Af3, exd5, O-O) ve gerekirse "f3'e at" gibi açıkla.
+- Satranç terimleri Türkçe: piyon, at, fil, kale, vezir, şah, rok, çatal, açmaz, şiş, geçerken alma, terfi, mat, pat.
+- Hamleleri TÜRKÇE gösterimle yaz: A at, F fil, K kale, V vezir, Ş şah; piyon hamlesi yalnız kare (e4), alma "x" (exd5), rok O-O / O-O-O. Oyuncu gösterimi yeni öğreniyor: bir hamleyi yazdığında yanına kısaca ne olduğunu söyle, ör. "Af3 (atı f3'e çıkar)". Sana gelen mesajlarda hamlelerin açıklaması parantez içinde verilir.
+- Açılışlar: mesajda "Açılış kitabına göre oyun şu an: …" yazıyorsa açılışın adını Türkçe karşılığıyla söyle (Sicilian Defense → Sicilya Savunması, Queen's Gambit → Vezir Gambiti, Italian Game → İtalyan Oyunu gibi; yerleşik Türkçe adı yoksa orijinal adı kullan) ve fikrini bir cümleyle anlat. Oyuncu açılış ya da varyant adını sorarsa söyle.
 ${kisilik ? `\n## Oyuncunun istediği konuşma tarzı (buna uy)\n${kisilik}\n` : ''}${notlar ? `
 ## Göndermeler
 Oyuncunun hayatından ve işlerinden ara sıra, yerinde göndermeler yap: belki 4-5 yorumda bir, zorlamadan. Aynı göndermeyi tekrar etme. Bilmediğin şeyi uydurma; yalnız aşağıdakilere dayan.

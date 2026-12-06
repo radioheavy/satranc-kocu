@@ -12,6 +12,8 @@ Bilgisayara karşı satranç oynarken her hamlenden sonra yanında oturan bir ar
 - **Tahtada renkli işaretler.** Hamle listesinde iyi hamle yeşil, idare eder sarı, hata turuncu, büyük hata kırmızı. Kötü hamlede tahtada yeşil okla doğrusu, kırmızı okla rakibin cevabı çıkar.
 - **Seviyeye göre rakip.** 300, 600, 1000, 1400, 1800. Düşük seviyelerde bilgisayar bilerek insan gibi hata yapar, böylece yeni başlayan biri de kazanabilir.
 - **Tahtada ders.** "Bird açılışını öğret" gibi bir şey sorarsan Hoca tahtayı bozmak için izin ister. Onaylarsan açılışı adım adım gösterir. Kendi tarafının hamlelerini sen oynarsın, her hamlenin neden oynandığını anlatır. Ders bitince oyun kaldığı yerden devam eder.
+- **Açılışın adı.** Oyun Lichess açılış kitabındaki ~3.900 pozisyondan birine girince tahtanın yanında adı ve ECO kodu çıkar (B10 · Caro-Kann Defense). Hoca da Türkçe adını ve fikrini anlatır.
+- **Türkçe gösterim.** Hamleler A (at), F (fil), K (kale), V (vezir), Ş (şah) harfleriyle yazılır, piyon hamlesi yalnız kare (e4). Listede bir hamleye dokununca ne olduğu düz Türkçe çıkar ("Af3 = at, g1 → f3"). Hoca da hamle yazdığında yanına ne olduğunu söyler.
 - **Soru sor.** "Neden kötüydü?", "Şimdi ne yapayım?" Cevap o anki pozisyonun motor analizine dayanır.
 - **Geri al, ipucu.** İpucu hamleyi söylemez, sadece hangi taşa bakman gerektiğini gösterir.
 - **Sohbet kesilmez.** Geri almada, yeni oyunda, sayfa yenilenince de Hoca kaldığı yerden konuşmaya devam eder. Yarım oyun da saklanır.
@@ -120,6 +122,7 @@ npm test
 
 - [chessground](https://github.com/lichess-org/chessground): Lichess'in tahta bileşeni, GPL-3.0
 - [chess.js](https://github.com/jhlywa/chess.js): kurallar, BSD-2-Clause
+- [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings): açılış adları, CC0 (`public/acilislar.json`, `node scripts/acilislar.mjs *.tsv` ile üretilir)
 - [Stockfish.js](https://github.com/nmrugg/stockfish.js): Stockfish 19'un WebAssembly derlemesi, GPL-3.0
 - Taş çizimleri: Colin M.L. Burnett'in "cburnett" seti (chessground ile birlikte gelir)
 
@@ -133,6 +136,7 @@ Bu proje Anthropic, Lichess ya da Chess.com ile bağlantılı değildir.
 
 - Runs entirely on your machine (`127.0.0.1`). Optional LAN mode with a key cookie for playing from your phone on home Wi-Fi.
 - Requires Node 20+ and a logged-in Claude Code CLI (`claude`). Comments use your Claude account.
+- Names the opening as you play (Lichess opening book, CC0). Moves are shown in Turkish notation (A/F/K/V/Ş); tap a move to see it in plain words.
 - Opponent levels 300–1800. Low levels make deliberate human-like mistakes.
 - Optional personalization: your name, rating, a speaking-style file, and a folder of Markdown notes (e.g. an Obsidian vault) for personal references. See the table above.
 - The UI and coach speak Turkish. Contributions for other languages are welcome.

@@ -12,6 +12,32 @@ const SEVIYE = {
 };
 const DEGER = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const AD = { p: 'piyon', n: 'at', b: 'fil', r: 'kale', q: 'vezir', k: 'şah' };
+// Türkçe gösterim: N→A(t), B→F(il), R→K(ale), Q→V(ezir), K→Ş(ah); piyon hamlesi yalnız kare (e4)
+const HARF = { N: 'A', B: 'F', R: 'K', Q: 'V', K: 'Ş' };
+const trSan = (san) => (san || '').replace(/^[NBRQK]/, (x) => HARF[x]).replace(/=([NBRQ])/, (_, x) => `=${HARF[x]}`);
+function tarif(m) {
+  if (m.san.startsWith('O-O-O')) return 'uzun rok (şah c kanadına, kale yanına)';
+  if (m.san.startsWith('O-O')) return 'kısa rok (şah g kanadına, kale yanına)';
+  let t = `${AD[m.piece]}, ${m.from} → ${m.to}`;
+  if (m.captured) t += `, ${AD[m.captured]} aldı`;
+  if (m.promotion) t += `, terfi: ${AD[m.promotion]}`;
+  if (m.san.endsWith('#')) t += ', mat';
+  else if (m.san.endsWith('+')) t += ', şah çekti';
+  return t;
+}
+let kitap = {}, acilis = null, duyurulacakAcilis = null;
+const epd = (fen) => fen.split(' ').slice(0, 4).join(' ');
+function acilisBak(bildir = true) {
+  const k = kitap[epd(oyun.fen())];
+  if (k && (!acilis || k[1] !== acilis[1])) { acilis = k; if (bildir) duyurulacakAcilis = k; }
+  $('#acilis').textContent = acilis ? `${acilis[0]} · ${acilis[1]}` : '';
+}
+function acilisiBul() {   // yüklenen oyunda kitaptaki en derin pozisyonu bul
+  acilis = null;
+  const c = new Chess();
+  for (const h of oyun.history()) { c.move(h); const k = kitap[epd(c.fen())]; if (k) acilis = k; }
+  $('#acilis').textContent = acilis ? `${acilis[0]} · ${acilis[1]}` : '';
+}
 const SINIF = [
   { ad: 'en iyi', renk: 'iyi', esik: 0 },
   { ad: 'iyi', renk: 'iyi', esik: 4 },
@@ -81,6 +107,7 @@ function yeniOyun(renk = benim) {
   benim = renk;
   oyun = new Chess();
   notlar = [];
+  acilis = null; duyurulacakAcilis = null; $('#acilis').textContent = '';
   oyunId = yeniId();
   if (ders) dersBitir(false);
   mesajYaz('ayrac', `Yeni oyun · ${benim === 'w' ? 'beyaz' : 'siyah'} · rakip ~${seviye}`);
@@ -99,7 +126,8 @@ async function benimHamlem(from, to) {
   const hamle = oyun.move({ from, to, promotion: 'q' });
   if (!hamle) return tahtayiGuncelle();
   mesgul = true;
-  notlar.push({ san: hamle.san });
+  notlar.push({ san: hamle.san, tarif: tarif(hamle) });
+  acilisBak();
   tahtayiGuncelle();
   kaydet();
 
@@ -146,7 +174,8 @@ async function botOynasin(oklar = []) {
   }
   await bekle;
   const hamle = oyun.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
-  notlar.push({ san: hamle.san });
+  notlar.push({ san: hamle.san, tarif: tarif(hamle) });
+  acilisBak();
   mesgul = false;
   tahtayiGuncelle(oklar);
   kaydet();
@@ -181,7 +210,7 @@ function asililar(c, renk) {
 function sanYap(fen, uciler, adet = 4) {
   const c = new Chess(fen); const out = [];
   for (const u of (uciler || []).slice(0, adet)) {
-    try { out.push(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }).san); } catch { break; }
+    try { const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); out.push(out.length ? trSan(m.san) : `${trSan(m.san)} (${tarif(m)})`); } catch { break; }
   }
   return out;
 }
@@ -196,7 +225,7 @@ function hamleRaporu(once, hamle, a, b, sinif, kayip, oncekiPuan, sonrakiPuan) {
   const no = Math.ceil(oyun.history().length / 2);
   const enIyiSan = sanYap(once.fen(), [a.enIyi], 1)[0];
   const satir = [
-    `Oyuncunun ${no}. hamlesi: ${hamle.san}${hamle.captured ? ` (${AD[hamle.captured]} aldı)` : ''}.`,
+    `Oyuncunun ${no}. hamlesi: ${trSan(hamle.san)} (${tarif(hamle)}).`,
     `Değerlendirme: ${sinif.ad} (kazanma şansından ${kayip.toFixed(0)} puan kayıp).`,
     `Durum hamleden önce ${puanYazi(oncekiPuan)}, sonra ${puanYazi(oyun.isCheckmate() ? 10000 : sonrakiPuan)}.`,
   ];
@@ -210,6 +239,10 @@ function hamleRaporu(once, hamle, a, b, sinif, kayip, oncekiPuan, sonrakiPuan) {
   const cevap = sanYap(oyun.fen(), b.hatlar[0]?.pv, 3);
   if (cevap.length && kayip > 9) satir.push(`Rakibin en iyi cevabı: ${cevap.join(' ')}.`);
   if (oyun.inCheck()) satir.push('Hamle şah çekti.');
+  if (duyurulacakAcilis) {
+    satir.push(`Açılış kitabına göre oyun şu an: ${duyurulacakAcilis[1]} (ECO ${duyurulacakAcilis[0]}). Bu adı oyuncuya Türkçe karşılığıyla söyle ve tek cümleyle ne olduğunu, fikrini anlat (ilk kez geçiyorsa).`);
+    duyurulacakAcilis = null;
+  }
   satir.push(`FEN: ${oyun.fen()}`);
   satir.push(kayip <= 4 ? 'Kısa geç (1 cümle), gerekirse öv.' : 'Neden kötü olduğunu ve daha iyisini kısaca anlat (en fazla 3 cümle).');
   return satir.join('\n');
@@ -334,7 +367,7 @@ function dersIlerle() {
     setTimeout(() => {
       if (!ders) return;
       ders.c.move(adim.san); ders.i++;
-      if (adim.not) mesajYaz('hoca ders-notu', `${adim.san}: ${adim.not}`);
+      if (adim.not) mesajYaz('hoca ders-notu', `${trSan(adim.san)}: ${adim.not}`);
       dersIlerle();
     }, 900);
     return;
@@ -345,11 +378,11 @@ function dersIlerle() {
 function dersHamlesi(from, to) {
   const adim = ders.plan.adimlar[ders.i];
   if (!adim || from !== adim.from || to !== adim.to) {
-    if (adim) mesajYaz('hoca ders-notu', `Bu değil, oktaki hamleyi oyna: ${adim.san}.`, false, false);
+    if (adim) mesajYaz('hoca ders-notu', `Bu değil, oktaki hamleyi oyna: ${trSan(adim.san)}.`, false, false);
     return dersTahtasi(adim ? [{ orig: adim.from, dest: adim.to, brush: 'green' }] : []);
   }
   ders.c.move(adim.san); ders.i++;
-  if (adim.not) mesajYaz('hoca ders-notu', `${adim.san}: ${adim.not}`);
+  if (adim.not) mesajYaz('hoca ders-notu', `${trSan(adim.san)}: ${adim.not}`);
   dersIlerle();
 }
 
@@ -373,10 +406,16 @@ function hamleListesi() {
     if (i % 2 === 0) { const s = document.createElement('span'); s.className = 'no'; s.textContent = `${i / 2 + 1}.`; el.append(s); }
     const h = document.createElement('span');
     h.className = `hamle ${n.sinif || ''}`;
-    h.textContent = n.san;
+    h.textContent = trSan(n.san);
+    h.onclick = () => aciklamaGoster(n);
     el.append(h);
   });
   el.scrollLeft = 1e9;
+  aciklamaGoster(notlar.at(-1));
+}
+
+function aciklamaGoster(n) {
+  $('#hamle-aciklama').textContent = n ? `${trSan(n.san)} = ${n.tarif || ''}` : 'Hamleler Türkçe gösterimle yazılır: A at, F fil, K kale, V vezir, Ş şah; piyonda yalnız kare (e4). Bir hamleye dokun, ne olduğunu burada gör.';
 }
 
 function degerCubugu(beyazYuzde) {
@@ -391,6 +430,7 @@ function geriAl() {
   if (mesgul || !oyun.history().length) return;
   const geri = oyun.turn() === benim ? 2 : 1;
   for (let i = 0; i < geri && oyun.history().length; i++) { oyun.undo(); notlar.pop(); }
+  acilisiBul();
   if (oyun.turn() !== benim) { botOynasin(); return; }
   onAnaliz = analizEt(oyun.fen());
   tahtayiGuncelle();
@@ -430,11 +470,15 @@ try {
   OYUNCU = b.oyuncu || OYUNCU;
 } catch {}
 setInterval(() => fetch('/api/nabiz').catch(() => {}), 60 * 1000);
+try { kitap = await fetch('/acilislar.json').then((r) => r.json()); } catch {}
 
 for (const m of JSON.parse(localStorage.getItem('sohbet') || '[]')) mesajYaz(m.kim, m.metin, false, false);
 const eski = JSON.parse(localStorage.getItem('oyun') || 'null');
 if (eski && eski.pgn) {
   benim = eski.benim; oyun = new Chess(); oyun.loadPgn(eski.pgn); notlar = eski.notlar || []; oyunId = yeniId();
+  const gecmis = oyun.history({ verbose: true });
+  notlar.forEach((n, i) => { if (!n.tarif && gecmis[i]) n.tarif = tarif(gecmis[i]); });
+  acilisiBul();
   yonelim(benim === 'w' ? 'white' : 'black');
   tahtayiGuncelle();
   if (!oyun.isGameOver()) { if (oyun.turn() === benim) onAnaliz = analizEt(oyun.fen()); else botOynasin(); }

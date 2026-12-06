@@ -9,7 +9,7 @@ import { join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { kocKimligi, ayar } from './kimlik.mjs';
+import { kocKimligi, ayar, KIMLIK_SURUM } from './kimlik.mjs';
 
 const KOK = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.SATRANC_PORT || 4848);
@@ -56,7 +56,8 @@ function dosyaSun(res, url) {
 function claude(istem, oyunId) {
   // Aynı anda tek Claude süreci (RAM dostu). Her oyun kendi oturumunu sürdürür, koç oyunu hatırlar.
   const is = kuyruk.then(() => new Promise((coz) => {
-    const var_ = oturumlar.get(oyunId);
+    const kayit = oturumlar.get(oyunId);
+    const var_ = kayit && kayit.surum === KIMLIK_SURUM ? kayit.id : null;
     const id = var_ || randomUUID();
     const arg = ['-p', istem, '--model', MODEL, '--tools', '', '--strict-mcp-config', '--setting-sources', '',
       ...(var_ ? ['--resume', id] : ['--session-id', id, '--system-prompt', kocKimligi()])];
@@ -69,7 +70,7 @@ function claude(istem, oyunId) {
     p.on('close', (kod) => {
       clearTimeout(zaman);
       console.log(`koç ${var_ ? 'devam' : 'yeni'} ${((Date.now() - bas) / 1000).toFixed(1)} sn, çıkış ${kod}`);
-      if (kod === 0 && out.trim()) { if (!var_) { oturumlar.set(oyunId, id); oturumKaydet(); } coz({ metin: out.trim() }); }
+      if (kod === 0 && out.trim()) { if (!var_) { oturumlar.set(oyunId, { id, surum: KIMLIK_SURUM }); oturumKaydet(); } coz({ metin: out.trim() }); }
       else coz({ hata: (err.split('\n').find((l) => l && !l.startsWith('Warning')) || `claude çıkış ${kod}`).slice(0, 200) });
     });
     p.on('error', (e) => { clearTimeout(zaman); coz({ hata: e.message }); });
